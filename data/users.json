@@ -1,0 +1,25 @@
+[
+    {
+        "username": "admin",
+        "password": "123",
+        "nama": "Admin BAAK",
+        "role": "admin"
+    },
+    {
+        "username": "dosen1",
+        "password": "123",
+        "nama": "Erryck Norrys, S.Kom.",
+        "role": "dosen",
+        "nidn": "0410018901",
+        "prodi": "Teknik Informatika"
+    },
+    {
+        "username": "mhs1",
+        "password": "123",
+        "nama": "Budi Santoso",
+        "role": "mahasiswa",
+        "nim": "25552011001",
+        "prodi": "Teknik Informatika",
+        "angkatan": 2025
+    }
+]
