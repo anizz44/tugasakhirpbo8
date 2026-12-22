@@ -1,97 +1,65 @@
-"""Class SIAKAD untuk mengelola alur utama sistem Mini SIAKAD."""
+"""Class SIAKAD untuk mengelola alur utama sistem Mini SIAKAD berbasis Supabase Realtime."""
+
+from __future__ import annotations
 
 import getpass
 import os
 import sys
 
-from models import Admin, Dosen, Mahasiswa, Pengguna
-from storage import PenyimpananJSON
+from models import Admin, Dosen, KelasKuliah, Mahasiswa, Pengguna
+from storage import PenyimpananSupabase, SupabaseError
 
 
 class SIAKAD:
     """Controller utama sistem Mini SIAKAD berbasis terminal (CLI)."""
 
-    FILE_USERS = "users.json"
+    TABEL_USERS = "users"
+    TABEL_MATA_KULIAH = "mata_kuliah"
+    TABEL_KELAS_KULIAH = "kelas_kuliah"
 
-    def __init__(self, folder_data: str | None = None) -> None:
-        if folder_data is None:
-            base_dir = os.path.dirname(os.path.abspath(__file__))
-            folder_data = os.path.join(base_dir, "data")
-        self._penyimpanan = PenyimpananJSON(folder_data)
-        self._daftar_pengguna: list[Pengguna] = []
-        self._muat_atau_inisialisasi_pengguna()
+    def __init__(self, penyimpanan: PenyimpananSupabase | None = None) -> None:
+        if penyimpanan is not None:
+            self._penyimpanan = penyimpanan
+        else:
+            env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+            self._penyimpanan = PenyimpananSupabase(env_path=env_path)
 
-    def _data_akun_default(self) -> list[dict]:
-        """Menyediakan minimal satu akun uji untuk setiap peran."""
-        return [
-            {
-                "username": "admin",
-                "password": "123",
-                "nama": "Admin BAAK",
-                "role": "admin",
-            },
-            {
-                "username": "dosen1",
-                "password": "123",
-                "nama": "Erryck Norrys, S.Kom.",
-                "role": "dosen",
-                "nidn": "0410018901",
-                "prodi": "Teknik Informatika",
-            },
-            {
-                "username": "mhs1",
-                "password": "123",
-                "nama": "Budi Santoso",
-                "role": "mahasiswa",
-                "nim": "25552011001",
-                "prodi": "Teknik Informatika",
-                "angkatan": 2025,
-            },
-        ]
+    @property
+    def penyimpanan(self) -> PenyimpananSupabase:
+        return self._penyimpanan
 
     def _buat_objek_pengguna(self, item: dict) -> Pengguna | None:
-        """Mengubah dictionary JSON menjadi instance Admin, Dosen, atau Mahasiswa."""
-        role = str(item.get("role", "")).lower()
+        """Mengubah dictionary hasil query Supabase menjadi objek Admin, Dosen, atau Mahasiswa."""
+        role = str(item.get("role") or "").strip().lower()
+        username = str(item.get("username") or "")
+        password = str(item.get("password") or "")
+        nama = str(item.get("nama") or "-")
+
         if role == "admin":
-            return Admin(
-                username=item["username"],
-                password=item["password"],
-                nama=item["nama"],
-            )
+            return Admin(username=username, password=password, nama=nama)
         if role == "dosen":
             return Dosen(
-                username=item["username"],
-                password=item["password"],
-                nama=item["nama"],
-                nidn=item.get("nidn", "-"),
-                prodi=item.get("prodi", "-"),
+                username=username,
+                password=password,
+                nama=nama,
+                nidn=str(item.get("nidn") or "-"),
+                prodi=str(item.get("prodi") or "-"),
             )
         if role == "mahasiswa":
+            angkatan_raw = item.get("angkatan")
+            try:
+                angkatan = int(angkatan_raw) if angkatan_raw is not None else 0
+            except (ValueError, TypeError):
+                angkatan = 0
             return Mahasiswa(
-                username=item["username"],
-                password=item["password"],
-                nama=item["nama"],
-                nim=item.get("nim", "-"),
-                prodi=item.get("prodi", "-"),
-                angkatan=int(item.get("angkatan", 0)),
+                username=username,
+                password=password,
+                nama=nama,
+                nim=str(item.get("nim") or "-"),
+                prodi=str(item.get("prodi") or "-"),
+                angkatan=angkatan,
             )
         return None
-
-    def _muat_atau_inisialisasi_pengguna(self) -> None:
-        """Memuat daftar pengguna dari JSON, atau membuat akun default jika kosong."""
-        data_mentah = self._penyimpanan.muat_data(self.FILE_USERS, default=[])
-        if not data_mentah:
-            data_mentah = self._data_akun_default()
-            self._penyimpanan.simpan_data(self.FILE_USERS, data_mentah)
-
-        self._daftar_pengguna = []
-        for item in data_mentah:
-            try:
-                obj = self._buat_objek_pengguna(item)
-                if obj is not None:
-                    self._daftar_pengguna.append(obj)
-            except (KeyError, ValueError, TypeError):
-                continue
 
     @staticmethod
     def _input_password(prompt: str = "Password : ") -> str:
@@ -104,7 +72,7 @@ class SIAKAD:
         return input(prompt).strip()
 
     def proses_login(self) -> Pengguna | None:
-        """Meminta username & password, lalu mengembalikan objek Pengguna jika valid."""
+        """Memverifikasi login pengguna secara realtime terhadap tabel users di Supabase."""
         print("\n" + "-" * 50)
         print("                  HALAMAN LOGIN")
         print("-" * 50)
@@ -115,27 +83,91 @@ class SIAKAD:
             print("\n[GAGAL] Username dan password tidak boleh kosong.")
             return None
 
-        for pengguna in self._daftar_pengguna:
-            if pengguna.login(username, password):
-                print(
-                    f"\n[BERHASIL] Selamat datang, {pengguna.nama}! "
-                    f"(Role: {pengguna.role.capitalize()})"
+        try:
+            data_user = self._penyimpanan.ambil_satu(
+                self.TABEL_USERS,
+                filter_params={"username": username},
+            )
+        except SupabaseError as err:
+            print(f"\n[ERROR SUPABASE] {err}")
+            return None
+
+        if not data_user:
+            try:
+                ada_data = self._penyimpanan.ambil_data(
+                    self.TABEL_USERS,
+                    select="username",
+                    limit=1,
                 )
-                return pengguna
+            except SupabaseError:
+                ada_data = [{}]
+
+            if not ada_data:
+                print(
+                    "\n[GAGAL] Data pengguna di Supabase masih kosong atau terblokir RLS policy.\n"
+                    "Pastikan seluruh isi file 'database/schema.sql' sudah dijalankan di Supabase SQL Editor."
+                )
+            else:
+                print("\n[GAGAL] Username atau password salah. Silakan coba lagi.")
+            return None
+
+        pengguna = self._buat_objek_pengguna(data_user)
+        if pengguna is not None and pengguna.login(username, password):
+            print(
+                f"\n[BERHASIL] Selamat datang, {pengguna.nama}! "
+                f"(Role: {pengguna.role.capitalize()})"
+            )
+            return pengguna
 
         print("\n[GAGAL] Username atau password salah. Silakan coba lagi.")
         return None
+
+    def ambil_profil_dosen(self, username: str) -> dict | None:
+        """Mengambil data profil dosen terbaru secara realtime dari Supabase."""
+        try:
+            return self._penyimpanan.ambil_satu(
+                self.TABEL_USERS,
+                filter_params={"username": username, "role": "dosen"},
+            )
+        except SupabaseError as err:
+            print(f"\n[PERINGATAN] Gagal menyinkronkan profil realtime: {err}")
+            return None
+
+    def ambil_jadwal_mengajar_dosen(self, nidn: str) -> list[KelasKuliah] | None:
+        """Mengambil daftar kelas dan jadwal mengajar dosen secara realtime dari Supabase."""
+        try:
+            data_kelas = self._penyimpanan.ambil_data(
+                self.TABEL_KELAS_KULIAH,
+                filter_params={"dosen_nidn": nidn},
+                select=(
+                    "kode_kelas,kode_mk,nama_kelas,dosen_nidn,kapasitas,"
+                    "hari,jam,ruangan,mata_kuliah(kode,nama,sks)"
+                ),
+            )
+        except SupabaseError as err:
+            print(f"\n[ERROR SUPABASE] Gagal mengambil jadwal mengajar: {err}")
+            return None
+
+        daftar_kelas: list[KelasKuliah] = []
+        for item in data_kelas:
+            try:
+                daftar_kelas.append(KelasKuliah.from_dict(item))
+            except (KeyError, ValueError, TypeError):
+                continue
+
+        daftar_kelas.sort(key=lambda kelas: kelas.kunci_urut_jadwal())
+        return daftar_kelas
 
     def jalankan(self) -> None:
         """Menjalankan loop utama Mini SIAKAD."""
         try:
             while True:
-                print("\n" + "=" * 50)
-                print("      MINI SIAKAD - UNIVERSITAS TEKNOLOGI BANDUNG")
-                print("=" * 50)
+                print("\n" + "=" * 54)
+                print("   MINI SIAKAD - UNIVERSITAS TEKNOLOGI BANDUNG")
+                print("=" * 54)
                 print("1. Login")
                 print("2. Keluar")
-                print("=" * 50)
+                print("=" * 54)
 
                 pilihan = input("Pilih menu (1-2): ").strip()
 
