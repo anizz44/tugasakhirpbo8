@@ -42,7 +42,7 @@ class Pengguna(ABC):
         print(f"\n[INFO] {self._nama} ({self._role}) berhasil logout.")
 
     def to_dict(self) -> dict:
-        """Mengubah objek pengguna menjadi dictionary untuk disimpan ke JSON."""
+        """Mengubah objek pengguna menjadi dictionary untuk disimpan ke database."""
         return {
             "username": self._username,
             "password": self._password,

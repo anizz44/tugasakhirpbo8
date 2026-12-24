@@ -1,3 +1,4 @@
+
 """Class Mahasiswa yang mewarisi Pengguna."""
 
 from .pengguna import Pengguna
@@ -15,7 +16,12 @@ class Mahasiswa(Pengguna):
         prodi: str,
         angkatan: int,
     ) -> None:
-        super().__init__(username=username, password=password, nama=nama, role="mahasiswa")
+        super().__init__(
+            username=username,
+            password=password,
+            nama=nama,
+            role="mahasiswa",
+        )
         self._nim = nim
         self._prodi = prodi
         self._angkatan = angkatan
@@ -42,7 +48,7 @@ class Mahasiswa(Pengguna):
         return data
 
     def tampilkan_profil(self) -> None:
-        """Menampilkan identitas mahasiswa (NIM, nama, prodi, angkatan)."""
+        """Menampilkan identitas mahasiswa."""
         print("\n" + "-" * 40)
         print("         PROFIL MAHASISWA")
         print("-" * 40)
@@ -72,19 +78,30 @@ class Mahasiswa(Pengguna):
 
             if pilihan == "1":
                 self.tampilkan_profil()
+
             elif pilihan == "2":
-                print("\n[INFO] Fitur Lihat Mata Kuliah siap dikembangkan pada tahap berikutnya.")
+                sistem.menu_lihat_mata_kuliah(self)
+
             elif pilihan == "3":
-                print("\n[INFO] Fitur Pengisian KRS siap dikembangkan pada tahap berikutnya.")
+                sistem.menu_pengisian_krs(self)
+
             elif pilihan == "4":
-                print("\n[INFO] Fitur Lihat KRS Saya siap dikembangkan pada tahap berikutnya.")
+                sistem.menu_lihat_krs(self)
+
             elif pilihan == "5":
-                print("\n[INFO] Fitur Jadwal Perkuliahan siap dikembangkan pada tahap berikutnya.")
+                sistem.menu_jadwal_mahasiswa(self)
+
             elif pilihan == "6":
-                print("\n[INFO] Fitur Lihat Nilai siap dikembangkan pada tahap berikutnya.")
+                sistem.menu_lihat_nilai(self)
+
             elif pilihan == "7":
-                print("\n[INFO] Fitur Transkrip Nilai siap dikembangkan pada tahap berikutnya.")
+                sistem.menu_transkrip_nilai(self)
+
             elif pilihan == "8":
                 self.logout()
+
             else:
-                print("\n[PERINGATAN] Pilihan tidak valid. Masukkan angka 1 sampai 8.")
+                print(
+                    "\n[PERINGATAN] Pilihan tidak valid. "
+                    "Masukkan angka 1 sampai 8."
+                )
