@@ -6,6 +6,7 @@ from .dosen import Dosen
 from .mahasiswa import Mahasiswa
 from .mata_kuliah import MataKuliah
 from .kelas_kuliah import KelasKuliah
+from .nilai import Nilai
 
 __all__ = [
     "Pengguna",
@@ -14,4 +15,5 @@ __all__ = [
     "Mahasiswa",
     "MataKuliah",
     "KelasKuliah",
+    "Nilai",
 ]

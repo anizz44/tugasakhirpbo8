@@ -1,13 +1,18 @@
 
 """Class Admin (BAAK / Akademik) yang mewarisi Pengguna."""
 
-from .pengguna import Pengguna
-from .mata_kuliah import MataKuliah
-from .kelas_kuliah import KelasKuliah
+import re
 from datetime import datetime
+
+from .kelas_kuliah import KelasKuliah
+from .mata_kuliah import MataKuliah
+from .pengguna import Pengguna
+
 
 class Admin(Pengguna):
     """Pengguna dengan peran Administrator / BAAK."""
+
+    DEFAULT_PASSWORD = "123"
 
     def __init__(self, username: str, password: str, nama: str) -> None:
         super().__init__(
@@ -16,6 +21,51 @@ class Admin(Pengguna):
             nama=nama,
             role="admin"
         )
+
+    @staticmethod
+    def _normalisasi_username_dari_nama(nama: str) -> str:
+        """Membentuk dasar username dari nama (huruf kecil, tanpa gelar, spasi menjadi '_')."""
+        nama_bersih = nama.split(",", 1)[0].strip()
+        nama_bersih = re.sub(
+            r"^(?:(?:prof|dr|drs|dra|ir|hj|h)\.?\s+)+",
+            "",
+            nama_bersih,
+            flags=re.IGNORECASE,
+        ).strip()
+
+        if not nama_bersih:
+            nama_bersih = nama.strip()
+
+        dasar = re.sub(r"[^a-z0-9]+", "_", nama_bersih.lower()).strip("_")
+        if not dasar:
+            dasar = "user"
+        return dasar[:45]
+
+    def _buat_username_unik(
+        self,
+        nama: str,
+        penyimpanan,
+        username_saat_ini: str | None = None,
+    ) -> str:
+        """Menghasilkan username unik berdasarkan nama dosen/mahasiswa."""
+        dasar = self._normalisasi_username_dari_nama(nama)
+        kandidat = dasar
+        nomor = 2
+
+        while True:
+            if username_saat_ini and kandidat == username_saat_ini:
+                return kandidat
+
+            sudah_ada = penyimpanan.ambil_satu(
+                "users",
+                filter_params={"username": kandidat},
+            )
+            if not sudah_ada:
+                return kandidat
+
+            suffix = str(nomor)
+            kandidat = f"{dasar[: 50 - len(suffix)]}{suffix}"
+            nomor += 1
 
     # ==================================================
     # KELOLA DATA MAHASISWA
@@ -57,17 +107,8 @@ class Admin(Pengguna):
                 print("\n[PERINGATAN] NIM sudah terdaftar.")
                 return
 
-            username = nim
-            password = nim
-
-            username_ada = penyimpanan.ambil_satu(
-                "users",
-                filter_params={"username": username}
-            )
-
-            if username_ada:
-                print("\n[PERINGATAN] Username sudah digunakan.")
-                return
+            username = self._buat_username_unik(nama, penyimpanan)
+            password = self.DEFAULT_PASSWORD
 
             data_mahasiswa = {
                 "username": username,
@@ -82,8 +123,8 @@ class Admin(Pengguna):
             penyimpanan.tambah_data("users", data_mahasiswa)
 
             print("\n[BERHASIL] Data mahasiswa berhasil ditambahkan.")
-            print(f"Username awal: {username}")
-            print("Password awal: sama dengan NIM.")
+            print(f"Username : {username}")
+            print(f"Password : {password}")
 
         except Exception as e:
             print(f"\n[ERROR] Gagal menambahkan mahasiswa: {e}")
@@ -168,31 +209,27 @@ class Admin(Pengguna):
 
             data_baru = {}
 
-            if nim_baru:
+            if nim_baru and nim_baru != nim_lama:
                 nim_baru_ada = penyimpanan.ambil_satu(
                     "users",
                     filter_params={"nim": nim_baru, "role": "mahasiswa"}
                 )
 
-                if nim_baru != nim_lama and nim_baru_ada:
+                if nim_baru_ada:
                     print("\n[PERINGATAN] NIM baru sudah digunakan.")
                     return
 
-                username_ada = penyimpanan.ambil_satu(
-                    "users",
-                    filter_params={"username": nim_baru}
-                )
-
-                if nim_baru != nim_lama and username_ada:
-                    print("\n[PERINGATAN] Username baru sudah digunakan.")
-                    return
-
                 data_baru["nim"] = nim_baru
-                data_baru["username"] = nim_baru
-                data_baru["password"] = nim_baru
 
             if nama_baru:
                 data_baru["nama"] = nama_baru
+                username_baru = self._buat_username_unik(
+                    nama_baru,
+                    penyimpanan,
+                    username_saat_ini=mahasiswa.get("username"),
+                )
+                if username_baru != mahasiswa.get("username"):
+                    data_baru["username"] = username_baru
 
             if prodi_baru:
                 data_baru["prodi"] = prodi_baru
@@ -219,6 +256,8 @@ class Admin(Pengguna):
             )
 
             print("\n[BERHASIL] Data mahasiswa berhasil diperbarui.")
+            if "username" in data_baru:
+                print(f"Username baru: {data_baru['username']}")
 
         except Exception as e:
             print(f"\n[ERROR] Gagal mengubah data mahasiswa: {e}")
@@ -346,18 +385,12 @@ class Admin(Pengguna):
                 print("\n[PERINGATAN] NIDN sudah terdaftar.")
                 return
 
-            username_ada = penyimpanan.ambil_satu(
-                "users",
-                filter_params={"username": nidn}
-            )
-
-            if username_ada:
-                print("\n[PERINGATAN] Username sudah digunakan.")
-                return
+            username = self._buat_username_unik(nama, penyimpanan)
+            password = self.DEFAULT_PASSWORD
 
             data_dosen = {
-                "username": nidn,
-                "password": nidn,
+                "username": username,
+                "password": password,
                 "nama": nama,
                 "role": "dosen",
                 "nidn": nidn,
@@ -367,8 +400,8 @@ class Admin(Pengguna):
             penyimpanan.tambah_data("users", data_dosen)
 
             print("\n[BERHASIL] Data dosen berhasil ditambahkan.")
-            print(f"Username awal: {nidn}")
-            print("Password awal: sama dengan NIDN.")
+            print(f"Username : {username}")
+            print(f"Password : {password}")
 
         except Exception as e:
             print(f"\n[ERROR] Gagal menambahkan dosen: {e}")
@@ -455,13 +488,8 @@ class Admin(Pengguna):
                     filter_params={"nidn": nidn_baru, "role": "dosen"}
                 )
 
-                username_ada = penyimpanan.ambil_satu(
-                    "users",
-                    filter_params={"username": nidn_baru}
-                )
-
-                if nidn_ada or username_ada:
-                    print("\n[PERINGATAN] NIDN atau username sudah digunakan.")
+                if nidn_ada:
+                    print("\n[PERINGATAN] NIDN sudah digunakan.")
                     return
 
                 kelas_dosen = penyimpanan.ambil_data(
@@ -477,11 +505,16 @@ class Admin(Pengguna):
                     return
 
                 data_baru["nidn"] = nidn_baru
-                data_baru["username"] = nidn_baru
-                data_baru["password"] = nidn_baru
 
             if nama_baru:
                 data_baru["nama"] = nama_baru
+                username_baru = self._buat_username_unik(
+                    nama_baru,
+                    penyimpanan,
+                    username_saat_ini=dosen.get("username"),
+                )
+                if username_baru != dosen.get("username"):
+                    data_baru["username"] = username_baru
 
             if prodi_baru:
                 data_baru["prodi"] = prodi_baru
@@ -497,6 +530,8 @@ class Admin(Pengguna):
             )
 
             print("\n[BERHASIL] Data dosen berhasil diperbarui.")
+            if "username" in data_baru:
+                print(f"Username baru: {data_baru['username']}")
 
         except Exception as e:
             print(f"\n[ERROR] Gagal mengubah data dosen: {e}")
