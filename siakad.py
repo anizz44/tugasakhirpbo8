@@ -122,42 +122,6 @@ class SIAKAD:
         print("\n[GAGAL] Username atau password salah. Silakan coba lagi.")
         return None
 
-    def ambil_profil_dosen(self, username: str) -> dict | None:
-        """Mengambil data profil dosen terbaru secara realtime dari Supabase."""
-        try:
-            return self._penyimpanan.ambil_satu(
-                self.TABEL_USERS,
-                filter_params={"username": username, "role": "dosen"},
-            )
-        except SupabaseError as err:
-            print(f"\n[PERINGATAN] Gagal menyinkronkan profil realtime: {err}")
-            return None
-
-    def ambil_jadwal_mengajar_dosen(self, nidn: str) -> list[KelasKuliah] | None:
-        """Mengambil daftar kelas dan jadwal mengajar dosen secara realtime dari Supabase."""
-        try:
-            data_kelas = self._penyimpanan.ambil_data(
-                self.TABEL_KELAS_KULIAH,
-                filter_params={"dosen_nidn": nidn},
-                select=(
-                    "kode_kelas,kode_mk,nama_kelas,dosen_nidn,kapasitas,"
-                    "hari,jam,ruangan,mata_kuliah(kode,nama,sks)"
-                ),
-            )
-        except SupabaseError as err:
-            print(f"\n[ERROR SUPABASE] Gagal mengambil jadwal mengajar: {err}")
-            return None
-
-        daftar_kelas: list[KelasKuliah] = []
-        for item in data_kelas:
-            try:
-                daftar_kelas.append(KelasKuliah.from_dict(item))
-            except (KeyError, ValueError, TypeError):
-                continue
-
-        daftar_kelas.sort(key=lambda kelas: kelas.kunci_urut_jadwal())
-        return daftar_kelas
-
     def jalankan(self) -> None:
         """Menjalankan loop utama Mini SIAKAD."""
         try:
