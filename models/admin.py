@@ -17,6 +17,7 @@ class Admin(Pengguna):
             role="admin"
         )
 
+    
     # ==================================================
     # KELOLA DATA MAHASISWA
     # ==================================================
@@ -129,28 +130,57 @@ class Admin(Pengguna):
             print(f"\n[ERROR] Gagal menampilkan data mahasiswa: {e}")
 
     def ubah_data_mahasiswa(self, sistem) -> None:
-        """Mengubah data mahasiswa berdasarkan NIM."""
+        """Mengubah data mahasiswa berdasarkan pilihan nomor."""
         print("\n" + "=" * 50)
         print("         UBAH DATA MAHASISWA")
         print("=" * 50)
 
-        nim_lama = input("Masukkan NIM mahasiswa: ").strip()
-
-        if not nim_lama:
-            print("\n[PERINGATAN] NIM harus diisi.")
-            return
-
         penyimpanan = sistem.penyimpanan
 
         try:
-            mahasiswa = penyimpanan.ambil_satu(
+            data_mahasiswa = penyimpanan.ambil_data(
                 "users",
-                filter_params={"nim": nim_lama, "role": "mahasiswa"}
+                filter_params={"role": "mahasiswa"}
             )
 
-            if not mahasiswa:
-                print("\n[INFO] Data mahasiswa tidak ditemukan.")
+            if not data_mahasiswa:
+                print("\n[INFO] Belum ada data mahasiswa.")
                 return
+
+            print("\nDAFTAR MAHASISWA")
+            print("-" * 75)
+            print(
+                f"{'No':<5}"
+                f"{'NIM':<18}"
+                f"{'Nama':<25}"
+                f"{'Program Studi':<20}"
+                f"{'Angkatan':<10}"
+            )
+            print("-" * 75)
+
+            for nomor, mahasiswa in enumerate(data_mahasiswa, start=1):
+                print(
+                    f"{nomor:<5}"
+                    f"{mahasiswa.get('nim', '-'):<18}"
+                    f"{mahasiswa.get('nama', '-'):<25}"
+                    f"{mahasiswa.get('prodi', '-'):<20}"
+                    f"{mahasiswa.get('angkatan', '-'):<10}"
+                )
+
+            print("-" * 75)
+
+            try:
+                pilihan = int(input("Pilih nomor mahasiswa yang ingin diubah: "))
+            except ValueError:
+                print("\n[PERINGATAN] Pilihan harus berupa angka.")
+                return
+
+            if pilihan < 1 or pilihan > len(data_mahasiswa):
+                print("\n[PERINGATAN] Nomor mahasiswa tidak valid.")
+                return
+
+            mahasiswa = data_mahasiswa[pilihan - 1]
+            nim_lama = mahasiswa.get("nim")
 
             print("\nData mahasiswa saat ini:")
             print(f"NIM           : {mahasiswa.get('nim')}")
@@ -200,10 +230,13 @@ class Admin(Pengguna):
             if angkatan_baru:
                 try:
                     nilai_angkatan = int(angkatan_baru)
+
                     if nilai_angkatan <= 0:
                         print("\n[PERINGATAN] Angkatan harus lebih dari 0.")
                         return
+
                     data_baru["angkatan"] = nilai_angkatan
+
                 except ValueError:
                     print("\n[PERINGATAN] Angkatan harus berupa angka.")
                     return
@@ -224,28 +257,57 @@ class Admin(Pengguna):
             print(f"\n[ERROR] Gagal mengubah data mahasiswa: {e}")
 
     def hapus_data_mahasiswa(self, sistem) -> None:
-        """Menghapus data mahasiswa berdasarkan NIM."""
+        """Menghapus data mahasiswa berdasarkan pilihan nomor."""
         print("\n" + "=" * 50)
         print("         HAPUS DATA MAHASISWA")
         print("=" * 50)
 
-        nim = input("Masukkan NIM mahasiswa: ").strip()
-
-        if not nim:
-            print("\n[PERINGATAN] NIM harus diisi.")
-            return
-
         penyimpanan = sistem.penyimpanan
 
         try:
-            mahasiswa = penyimpanan.ambil_satu(
+            data_mahasiswa = penyimpanan.ambil_data(
                 "users",
-                filter_params={"nim": nim, "role": "mahasiswa"}
+                filter_params={"role": "mahasiswa"}
             )
 
-            if not mahasiswa:
-                print("\n[INFO] Data mahasiswa tidak ditemukan.")
+            if not data_mahasiswa:
+                print("\n[INFO] Belum ada data mahasiswa.")
                 return
+
+            print("\nDAFTAR MAHASISWA")
+            print("-" * 75)
+            print(
+                f"{'No':<5}"
+                f"{'NIM':<18}"
+                f"{'Nama':<25}"
+                f"{'Program Studi':<20}"
+                f"{'Angkatan':<10}"
+            )
+            print("-" * 75)
+
+            for nomor, mahasiswa in enumerate(data_mahasiswa, start=1):
+                print(
+                    f"{nomor:<5}"
+                    f"{mahasiswa.get('nim', '-'):<18}"
+                    f"{mahasiswa.get('nama', '-'):<25}"
+                    f"{mahasiswa.get('prodi', '-'):<20}"
+                    f"{mahasiswa.get('angkatan', '-'):<10}"
+                )
+
+            print("-" * 75)
+
+            try:
+                pilihan = int(input("Pilih nomor mahasiswa yang ingin dihapus: "))
+            except ValueError:
+                print("\n[PERINGATAN] Pilihan harus berupa angka.")
+                return
+
+            if pilihan < 1 or pilihan > len(data_mahasiswa):
+                print("\n[PERINGATAN] Nomor mahasiswa tidak valid.")
+                return
+
+            mahasiswa = data_mahasiswa[pilihan - 1]
+            nim = mahasiswa.get("nim")
 
             print("\nData mahasiswa yang akan dihapus:")
             print(f"NIM           : {mahasiswa.get('nim')}")
@@ -316,12 +378,15 @@ class Admin(Pengguna):
             else:
                 print("\n[PERINGATAN] Pilihan tidak valid.")
 
+    
+   
     # ==================================================
     # KELOLA DATA DOSEN
     # ==================================================
 
     def tambah_data_dosen(self, sistem) -> None:
         """Menambahkan data dosen ke Supabase."""
+
         print("\n" + "=" * 50)
         print("          TAMBAH DATA DOSEN")
         print("=" * 50)
@@ -375,6 +440,7 @@ class Admin(Pengguna):
 
     def tampilkan_data_dosen(self, sistem) -> None:
         """Menampilkan seluruh data dosen dari Supabase."""
+
         print("\n" + "=" * 75)
         print("                          DATA DOSEN")
         print("=" * 75)
@@ -382,7 +448,8 @@ class Admin(Pengguna):
         try:
             data_dosen = sistem.penyimpanan.ambil_data(
                 "users",
-                filter_params={"role": "dosen"}
+                filter_params={"role": "dosen"},
+                order="nidn.asc"
             )
 
             if not data_dosen:
@@ -412,30 +479,60 @@ class Admin(Pengguna):
             print(f"\n[ERROR] Gagal menampilkan data dosen: {e}")
 
     def ubah_data_dosen(self, sistem) -> None:
-        """Mengubah data dosen berdasarkan NIDN."""
+        """Mengubah data dosen berdasarkan nomor urutan."""
+
         print("\n" + "=" * 50)
         print("           UBAH DATA DOSEN")
         print("=" * 50)
 
-        nidn_lama = input("Masukkan NIDN dosen: ").strip()
-
-        if not nidn_lama:
-            print("\n[PERINGATAN] NIDN harus diisi.")
-            return
-
         penyimpanan = sistem.penyimpanan
 
         try:
-            dosen = penyimpanan.ambil_satu(
+            daftar_dosen = penyimpanan.ambil_data(
                 "users",
-                filter_params={"nidn": nidn_lama, "role": "dosen"}
+                filter_params={"role": "dosen"},
+                order="nidn.asc"
             )
 
-            if not dosen:
-                print("\n[INFO] Data dosen tidak ditemukan.")
+            if not daftar_dosen:
+                print("\n[INFO] Belum ada data dosen.")
                 return
 
-            print("\nData dosen saat ini:")
+            print("\nDAFTAR DATA DOSEN")
+            print("-" * 85)
+            print(
+                f"{'No.':<5}"
+                f"{'NIDN':<15}"
+                f"{'Nama':<35}"
+                f"{'Program Studi':<25}"
+            )
+            print("-" * 85)
+
+            for nomor, dosen in enumerate(daftar_dosen, start=1):
+                print(
+                    f"{nomor:<5}"
+                    f"{dosen.get('nidn', '-'):<15}"
+                    f"{dosen.get('nama', '-'):<35}"
+                    f"{dosen.get('prodi', '-'):<25}"
+                )
+
+            print("-" * 85)
+
+            try:
+                pilihan = int(input("\nPilih nomor dosen: ").strip())
+
+                if pilihan < 1 or pilihan > len(daftar_dosen):
+                    print("\n[PERINGATAN] Nomor dosen tidak valid.")
+                    return
+
+            except ValueError:
+                print("\n[PERINGATAN] Masukkan nomor berupa angka.")
+                return
+
+            dosen = daftar_dosen[pilihan - 1]
+            nidn_lama = dosen.get("nidn")
+
+            print("\nData dosen yang dipilih:")
             print(f"NIDN          : {dosen.get('nidn')}")
             print(f"Nama          : {dosen.get('nama')}")
             print(f"Program Studi : {dosen.get('prodi')}")
@@ -452,7 +549,10 @@ class Admin(Pengguna):
             if nidn_baru and nidn_baru != nidn_lama:
                 nidn_ada = penyimpanan.ambil_satu(
                     "users",
-                    filter_params={"nidn": nidn_baru, "role": "dosen"}
+                    filter_params={
+                        "nidn": nidn_baru,
+                        "role": "dosen"
+                    }
                 )
 
                 username_ada = penyimpanan.ambil_satu(
@@ -461,7 +561,10 @@ class Admin(Pengguna):
                 )
 
                 if nidn_ada or username_ada:
-                    print("\n[PERINGATAN] NIDN atau username sudah digunakan.")
+                    print(
+                        "\n[PERINGATAN] NIDN atau username "
+                        "sudah digunakan."
+                    )
                     return
 
                 kelas_dosen = penyimpanan.ambil_data(
@@ -492,7 +595,10 @@ class Admin(Pengguna):
 
             penyimpanan.ubah_data(
                 "users",
-                filter_params={"nidn": nidn_lama, "role": "dosen"},
+                filter_params={
+                    "nidn": nidn_lama,
+                    "role": "dosen"
+                },
                 payload=data_baru
             )
 
@@ -502,28 +608,58 @@ class Admin(Pengguna):
             print(f"\n[ERROR] Gagal mengubah data dosen: {e}")
 
     def hapus_data_dosen(self, sistem) -> None:
-        """Menghapus data dosen berdasarkan NIDN."""
+        """Menghapus data dosen berdasarkan nomor urutan."""
+
         print("\n" + "=" * 50)
         print("           HAPUS DATA DOSEN")
         print("=" * 50)
 
-        nidn = input("Masukkan NIDN dosen: ").strip()
-
-        if not nidn:
-            print("\n[PERINGATAN] NIDN harus diisi.")
-            return
-
         penyimpanan = sistem.penyimpanan
 
         try:
-            dosen = penyimpanan.ambil_satu(
+            daftar_dosen = penyimpanan.ambil_data(
                 "users",
-                filter_params={"nidn": nidn, "role": "dosen"}
+                filter_params={"role": "dosen"},
+                order="nidn.asc"
             )
 
-            if not dosen:
-                print("\n[INFO] Data dosen tidak ditemukan.")
+            if not daftar_dosen:
+                print("\n[INFO] Belum ada data dosen.")
                 return
+
+            print("\nDAFTAR DATA DOSEN")
+            print("-" * 85)
+            print(
+                f"{'No.':<5}"
+                f"{'NIDN':<15}"
+                f"{'Nama':<35}"
+                f"{'Program Studi':<25}"
+            )
+            print("-" * 85)
+
+            for nomor, dosen in enumerate(daftar_dosen, start=1):
+                print(
+                    f"{nomor:<5}"
+                    f"{dosen.get('nidn', '-'):<15}"
+                    f"{dosen.get('nama', '-'):<35}"
+                    f"{dosen.get('prodi', '-'):<25}"
+                )
+
+            print("-" * 85)
+
+            try:
+                pilihan = int(input("\nPilih nomor dosen: ").strip())
+
+                if pilihan < 1 or pilihan > len(daftar_dosen):
+                    print("\n[PERINGATAN] Nomor dosen tidak valid.")
+                    return
+
+            except ValueError:
+                print("\n[PERINGATAN] Masukkan nomor berupa angka.")
+                return
+
+            dosen = daftar_dosen[pilihan - 1]
+            nidn = dosen.get("nidn")
 
             print("\nData dosen yang akan dihapus:")
             print(f"NIDN          : {dosen.get('nidn')}")
@@ -552,7 +688,10 @@ class Admin(Pengguna):
 
             penyimpanan.hapus_data(
                 "users",
-                filter_params={"nidn": nidn, "role": "dosen"}
+                filter_params={
+                    "nidn": nidn,
+                    "role": "dosen"
+                }
             )
 
             print("\n[BERHASIL] Data dosen berhasil dihapus.")
@@ -562,6 +701,7 @@ class Admin(Pengguna):
 
     def kelola_data_dosen(self, sistem) -> None:
         """Menampilkan submenu pengelolaan data dosen."""
+
         while True:
             print("\n" + "=" * 50)
             print("          KELOLA DATA DOSEN")
@@ -589,12 +729,12 @@ class Admin(Pengguna):
                 print("\n[PERINGATAN] Pilihan tidak valid.")
 
 
+ 
     
     # ==================================================
     # KELOLA MATA KULIAH
     # ==================================================
 
-    
     def tambah_mata_kuliah(self, sistem):
         """Menambahkan data mata kuliah."""
 
@@ -689,27 +829,63 @@ class Admin(Pengguna):
             print(f"\nGagal menampilkan data: {e}")
 
     def ubah_mata_kuliah(self, sistem):
-        """Mengubah data mata kuliah."""
+        """Mengubah data mata kuliah berdasarkan nomor urut."""
 
         print("\n" + "=" * 50)
         print("              UBAH DATA MATA KULIAH")
         print("=" * 50)
 
-        kode_lama = input("Masukkan kode mata kuliah: ").strip().upper()
-
         penyimpanan = sistem.penyimpanan
 
         try:
-            data_lama = penyimpanan.ambil_satu(
+            data_mata_kuliah = penyimpanan.ambil_data(
                 "mata_kuliah",
-                {"kode": kode_lama}
+                order="kode.asc"
             )
 
-            if not data_lama:
-                print("\nData mata kuliah tidak ditemukan!")
+            if not data_mata_kuliah:
+                print("\nBelum ada data mata kuliah.")
                 return
 
-            mata_kuliah_lama = MataKuliah.from_dict(data_lama)
+            print("\nDAFTAR MATA KULIAH")
+            print("-" * 75)
+            print(
+                f"{'No':<5}"
+                f"{'Kode Mata Kuliah':<20}"
+                f"{'Nama Mata Kuliah':<35}"
+                f"{'SKS':<10}"
+            )
+            print("-" * 75)
+
+            for nomor, data in enumerate(data_mata_kuliah, start=1):
+                mata_kuliah = MataKuliah.from_dict(data)
+
+                print(
+                    f"{nomor:<5}"
+                    f"{mata_kuliah.kode:<20}"
+                    f"{mata_kuliah.nama:<35}"
+                    f"{mata_kuliah.sks:<10}"
+                )
+
+            print("-" * 75)
+
+            try:
+                pilihan = int(
+                    input("Pilih nomor mata kuliah yang ingin diubah: ")
+                )
+            except ValueError:
+                print("\nPilihan harus berupa angka!")
+                return
+
+            if pilihan < 1 or pilihan > len(data_mata_kuliah):
+                print("\nNomor mata kuliah tidak valid!")
+                return
+
+            mata_kuliah_lama = MataKuliah.from_dict(
+                data_mata_kuliah[pilihan - 1]
+            )
+
+            kode_lama = mata_kuliah_lama.kode
 
             print("\nData mata kuliah saat ini:")
             print(f"Kode : {mata_kuliah_lama.kode}")
@@ -787,27 +963,63 @@ class Admin(Pengguna):
             print(f"\nGagal mengubah data: {e}")
 
     def hapus_mata_kuliah(self, sistem):
-        """Menghapus data mata kuliah."""
+        """Menghapus data mata kuliah berdasarkan nomor urut."""
 
         print("\n" + "=" * 50)
         print("              HAPUS DATA MATA KULIAH")
         print("=" * 50)
 
-        kode = input("Masukkan kode mata kuliah: ").strip().upper()
-
         penyimpanan = sistem.penyimpanan
 
         try:
-            data_mata_kuliah = penyimpanan.ambil_satu(
+            data_mata_kuliah = penyimpanan.ambil_data(
                 "mata_kuliah",
-                {"kode": kode}
+                order="kode.asc"
             )
 
             if not data_mata_kuliah:
-                print("\nData mata kuliah tidak ditemukan!")
+                print("\nBelum ada data mata kuliah.")
                 return
 
-            mata_kuliah = MataKuliah.from_dict(data_mata_kuliah)
+            print("\nDAFTAR MATA KULIAH")
+            print("-" * 75)
+            print(
+                f"{'No':<5}"
+                f"{'Kode Mata Kuliah':<20}"
+                f"{'Nama Mata Kuliah':<35}"
+                f"{'SKS':<10}"
+            )
+            print("-" * 75)
+
+            for nomor, data in enumerate(data_mata_kuliah, start=1):
+                mata_kuliah = MataKuliah.from_dict(data)
+
+                print(
+                    f"{nomor:<5}"
+                    f"{mata_kuliah.kode:<20}"
+                    f"{mata_kuliah.nama:<35}"
+                    f"{mata_kuliah.sks:<10}"
+                )
+
+            print("-" * 75)
+
+            try:
+                pilihan = int(
+                    input("Pilih nomor mata kuliah yang ingin dihapus: ")
+                )
+            except ValueError:
+                print("\nPilihan harus berupa angka!")
+                return
+
+            if pilihan < 1 or pilihan > len(data_mata_kuliah):
+                print("\nNomor mata kuliah tidak valid!")
+                return
+
+            mata_kuliah = MataKuliah.from_dict(
+                data_mata_kuliah[pilihan - 1]
+            )
+
+            kode = mata_kuliah.kode
 
             print("\nData mata kuliah yang akan dihapus:")
             print(f"Kode : {mata_kuliah.kode}")
@@ -845,6 +1057,34 @@ class Admin(Pengguna):
             print(f"\nGagal menghapus data: {e}")
 
     def kelola_mata_kuliah(self, sistem):
+        """Menu pengelolaan data mata kuliah."""
+
+        while True:
+            print("\n" + "=" * 50)
+            print("              KELOLA MATA KULIAH")
+            print("=" * 50)
+            print("1. Tambah Data Mata Kuliah")
+            print("2. Tampilkan Data Mata Kuliah")
+            print("3. Ubah Data Mata Kuliah")
+            print("4. Hapus Data Mata Kuliah")
+            print("5. Kembali")
+            print("=" * 50)
+
+            pilihan = input("Pilih menu (1-5): ").strip()
+
+            if pilihan == "1":
+                self.tambah_mata_kuliah(sistem)
+            elif pilihan == "2":
+                self.tampilkan_mata_kuliah(sistem)
+            elif pilihan == "3":
+                self.ubah_mata_kuliah(sistem)
+            elif pilihan == "4":
+                self.hapus_mata_kuliah(sistem)
+            elif pilihan == "5":
+                break
+            else:
+                print("\nPilihan tidak valid!")
+
         """Menu pengelolaan data mata kuliah."""
 
         while True:
