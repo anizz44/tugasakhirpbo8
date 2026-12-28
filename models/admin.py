@@ -1385,6 +1385,212 @@ class Admin(Pengguna):
             else:
                 print("\n[PERINGATAN] Pilihan tidak valid.")
 
+    # ==================================================
+    # LIHAT DATA KRS MAHASISWA
+    # ==================================================
+
+    def lihat_data_krs_mahasiswa(self, sistem) -> None:
+        """Menampilkan mahasiswa yang mengambil mata kuliah tertentu."""
+
+        print("\n" + "=" * 60)
+        print("             LIHAT DATA KRS MAHASISWA")
+        print("=" * 60)
+
+        penyimpanan = sistem.penyimpanan
+
+        try:
+            # Mengambil daftar mata kuliah
+            daftar_mk = penyimpanan.ambil_data(
+                "mata_kuliah",
+                order="kode.asc"
+            )
+
+            if not daftar_mk:
+                print("\n[INFO] Belum ada data mata kuliah.")
+                return
+
+            print("\nDAFTAR MATA KULIAH")
+            print("-" * 70)
+            print(
+                f"{'No':<5}"
+                f"{'Kode':<15}"
+                f"{'Nama Mata Kuliah':<40}"
+                f"{'SKS':<10}"
+            )
+            print("-" * 70)
+
+            for nomor, mk in enumerate(daftar_mk, start=1):
+                print(
+                    f"{nomor:<5}"
+                    f"{mk.get('kode', '-'):<15}"
+                    f"{mk.get('nama', '-'):<40}"
+                    f"{mk.get('sks', '-'):<10}"
+                )
+
+            print("-" * 70)
+
+            # Memilih mata kuliah
+            try:
+                pilihan = int(
+                    input("Pilih nomor mata kuliah: ").strip()
+                )
+            except ValueError:
+                print("\n[PERINGATAN] Pilihan harus berupa angka.")
+                return
+
+            if pilihan < 1 or pilihan > len(daftar_mk):
+                print("\n[PERINGATAN] Nomor mata kuliah tidak valid.")
+                return
+
+            mata_kuliah = daftar_mk[pilihan - 1]
+            kode_mk = mata_kuliah.get("kode")
+
+            # Mengambil kelas dari mata kuliah yang dipilih
+            daftar_kelas = penyimpanan.ambil_data(
+                "kelas_kuliah",
+                filter_params={"kode_mk": kode_mk}
+            )
+
+            print("\n" + "=" * 85)
+            print(f"DATA KRS MATA KULIAH: {mata_kuliah.get('nama')}")
+            print("=" * 85)
+
+            if not daftar_kelas:
+                print("\n[INFO] Belum ada kelas untuk mata kuliah ini.")
+                return
+
+            # Mengambil seluruh data mahasiswa
+            daftar_mahasiswa = penyimpanan.ambil_data(
+                "users",
+                filter_params={"role": "mahasiswa"}
+            )
+
+            data_mahasiswa = {
+                m.get("nim"): m.get("nama", "-")
+                for m in daftar_mahasiswa
+            }
+
+            jumlah_mahasiswa = 0
+
+            print(
+                f"{'No':<5}"
+                f"{'NIM':<20}"
+                f"{'Nama Mahasiswa':<30}"
+                f"{'Kode Kelas':<20}"
+            )
+            print("-" * 85)
+
+            # Menampilkan mahasiswa berdasarkan kelas
+            for kelas in daftar_kelas:
+                kode_kelas = kelas.get("kode_kelas")
+
+                data_krs = penyimpanan.ambil_data(
+                    "krs",
+                    filter_params={"kode_kelas": kode_kelas}
+                )
+
+                for krs in data_krs:
+                    nim = krs.get("mahasiswa_nim")
+
+                    if nim in data_mahasiswa:
+                        jumlah_mahasiswa += 1
+
+                        print(
+                            f"{jumlah_mahasiswa:<5}"
+                            f"{nim:<20}"
+                            f"{data_mahasiswa[nim]:<30}"
+                            f"{kode_kelas:<20}"
+                        )
+
+            print("=" * 85)
+
+            if jumlah_mahasiswa == 0:
+                print("[INFO] Belum ada mahasiswa yang mengambil mata kuliah ini.")
+            else:
+                print(f"Jumlah mahasiswa yang mengambil mata kuliah: {jumlah_mahasiswa}")
+
+        except Exception as e:
+            print(f"\n[ERROR] Gagal menampilkan data KRS: {e}")
+
+    
+    # ==================================================
+    # LAPORAN AKADEMIK
+    # ==================================================
+
+    def laporan_akademik(self, sistem) -> None:
+        """Menampilkan rekap data akademik."""
+
+        print("\n" + "=" * 60)
+        print("                  LAPORAN AKADEMIK")
+        print("=" * 60)
+
+        penyimpanan = sistem.penyimpanan
+
+        try:
+            # Mengambil data dari database
+            data_mahasiswa = penyimpanan.ambil_data(
+                "users",
+                filter_params={"role": "mahasiswa"}
+            )
+
+            data_kelas = penyimpanan.ambil_data(
+                "kelas_kuliah"
+            )
+
+            data_krs = penyimpanan.ambil_data(
+                "krs"
+            )
+
+            data_nilai = penyimpanan.ambil_data(
+                "nilai"
+            )
+
+            # Menghitung mahasiswa yang sudah mengisi KRS
+            mahasiswa_krs = {
+                krs.get("mahasiswa_nim")
+                for krs in data_krs
+                if krs.get("mahasiswa_nim")
+            }
+ 
+            # Menampilkan rekap mahasiswa
+            print("\n1. REKAP MAHASISWA")
+            print("-" * 60)
+            print(
+                f"Jumlah Mahasiswa Terdaftar : {len(data_mahasiswa)}"
+            )
+
+            # Menampilkan rekap kelas
+            print("\n2. REKAP KELAS")
+            print("-" * 60)
+            print(
+                f"Jumlah Kelas Perkuliahan   : {len(data_kelas)}"
+            )
+
+            # Menampilkan rekap KRS
+            print("\n3. REKAP KRS")
+            print("-" * 60)
+            print(
+                f"Jumlah Mahasiswa Mengisi KRS : {len(mahasiswa_krs)}"
+            )
+            print(
+                f"Jumlah Data KRS              : {len(data_krs)}"
+            )
+
+            # Menampilkan rekap nilai
+            print("\n4. REKAP NILAI")
+            print("-" * 60)
+            print(
+                f"Jumlah Data Nilai          : {len(data_nilai)}"
+            )
+
+            print("\n" + "=" * 60)
+            print("[BERHASIL] Laporan akademik berhasil ditampilkan.")
+            print("=" * 60)
+
+        except Exception as e:
+            print(f"\n[ERROR] Gagal menampilkan laporan akademik: {e}")
+
+
 
 
     # ==================================================
@@ -1420,9 +1626,9 @@ class Admin(Pengguna):
             elif pilihan == "5":
                 self.kelola_jadwal_perkuliahan(sistem)
             elif pilihan == "6":
-                print("\n[INFO] Fitur Lihat Data KRS Mahasiswa belum tersedia.")
+                self.lihat_data_krs_mahasiswa(sistem)
             elif pilihan == "7":
-                print("\n[INFO] Fitur Laporan Akademik belum tersedia.")
+                self.laporan_akademik(sistem)
             elif pilihan == "8":
                 self.logout()
             else:
