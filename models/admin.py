@@ -1551,7 +1551,7 @@ class Admin(Pengguna):
                 for krs in data_krs
                 if krs.get("mahasiswa_nim")
             }
-
+ 
             # Menampilkan rekap mahasiswa
             print("\n1. REKAP MAHASISWA")
             print("-" * 60)
