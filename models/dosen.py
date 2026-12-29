@@ -520,11 +520,103 @@ class Dosen(Pengguna):
             self._cetak_ringkasan_nilai(mhs["nama"], kelas, nilai_obj)
 
     # ==================================================
+    # MENU 6: REKAP NILAI PERKULIAHAN
+    # ==================================================
+
+    def _cetak_rekap_nilai_kelas(
+        self,
+        kelas: KelasKuliah,
+        daftar_mhs: list[dict],
+    ) -> None:
+        waktu_sync = datetime.now().strftime("%d-%m-%Y %H:%M:%S")
+        lebar = 114
+
+        print("\n" + "=" * lebar)
+        print(
+            f"   REKAP NILAI PERKULIAHAN - [{kelas.kode_kelas}] "
+            f"{kelas.mata_kuliah.kode} {kelas.mata_kuliah.nama} ({kelas.nama_kelas})"
+        )
+        print(f"   Sinkronisasi Realtime Supabase: {waktu_sync}")
+        print("=" * lebar)
+
+        if not daftar_mhs:
+            print("Belum ada mahasiswa yang terdaftar pada kelas ini.")
+            print("=" * lebar)
+            return
+
+        header = (
+            f"{'No':<4} | {'NIM':<15} | {'Nama Mahasiswa':<26} | "
+            f"{'Hadir':>7} | {'Tugas':>7} | {'UTS':>7} | {'UAS':>7} | {'NA':>7} | {'Huruf':<5}"
+        )
+        print(header)
+        print("-" * lebar)
+
+        daftar_na: list[float] = []
+        jumlah_belum_dinilai = 0
+
+        for idx, mhs in enumerate(daftar_mhs, start=1):
+            nilai_obj: Nilai | None = mhs.get("nilai")
+            if nilai_obj is not None:
+                daftar_na.append(nilai_obj.nilai_akhir)
+                hadir = f"{nilai_obj.kehadiran:>7.2f}"
+                tugas = f"{nilai_obj.tugas:>7.2f}"
+                uts = f"{nilai_obj.uts:>7.2f}"
+                uas = f"{nilai_obj.uas:>7.2f}"
+                na = f"{nilai_obj.nilai_akhir:>7.2f}"
+                huruf = f"{nilai_obj.nilai_huruf:<5}"
+            else:
+                jumlah_belum_dinilai += 1
+                hadir = f"{'-':>7}"
+                tugas = f"{'-':>7}"
+                uts = f"{'-':>7}"
+                uas = f"{'-':>7}"
+                na = f"{'-':>7}"
+                huruf = f"{'-':<5}"
+
+            print(
+                f"{idx:<4} | "
+                f"{self._potong_teks(str(mhs.get('nim', '-')), 15):<15} | "
+                f"{self._potong_teks(str(mhs.get('nama', '-')), 26):<26} | "
+                f"{hadir} | {tugas} | {uts} | {uas} | {na} | {huruf}"
+            )
+
+        print("-" * lebar)
+        print(
+            f"Total Mahasiswa : {len(daftar_mhs)} | "
+            f"Sudah Dinilai : {len(daftar_na)} | "
+            f"Belum Dinilai : {jumlah_belum_dinilai}"
+        )
+        if daftar_na:
+            rata_rata = sum(daftar_na) / len(daftar_na)
+            print(
+                f"Rata-rata NA    : {rata_rata:.2f} | "
+                f"Tertinggi : {max(daftar_na):.2f} | "
+                f"Terendah : {min(daftar_na):.2f}"
+            )
+        print("=" * lebar)
+
+    def rekap_nilai_perkuliahan(self, sistem) -> None:
+        """Menampilkan rekap seluruh nilai mahasiswa pada kelas yang diampu."""
+        kelas = self._pilih_kelas_diampu(sistem, "REKAP NILAI PERKULIAHAN")
+        if kelas is None:
+            return
+
+        while True:
+            daftar_mhs = sistem.ambil_daftar_mahasiswa_kelas(kelas.kode_kelas)
+            if daftar_mhs is None:
+                return
+
+            self._cetak_rekap_nilai_kelas(kelas, daftar_mhs)
+            aksi = input("\nTekan [R] untuk refresh realtime, atau [Enter] untuk kembali: ").strip().lower()
+            if aksi != "r":
+                break
+
+    # ==================================================
     # MENU UTAMA DOSEN
     # ==================================================
 
     def tampilkan_menu(self, sistem) -> None:
-        """Menampilkan menu khusus Dosen (aktif hingga Ubah Nilai Mahasiswa)."""
+        """Menampilkan menu khusus Dosen"""
         while self._sedang_login:
             print("\n" + "=" * 50)
             print(f"   MENU DOSEN - {self.nama}")
@@ -534,7 +626,7 @@ class Dosen(Pengguna):
             print("3. Lihat Daftar Mahasiswa")
             print("4. Input Nilai Mahasiswa")
             print("5. Ubah Nilai Mahasiswa")
-            print("6. Rekap Nilai Perkuliahan     [Tahap Berikutnya]")
+            print("6. Rekap Nilai Perkuliahan")
             print("7. Logout")
             print("=" * 50)
 
@@ -551,7 +643,7 @@ class Dosen(Pengguna):
             elif pilihan == "5":
                 self.ubah_nilai_mahasiswa(sistem)
             elif pilihan == "6":
-                print("\n[INFO] Fitur Rekap Nilai Perkuliahan akan ditambahkan pada tahap berikutnya.")
+                self.rekap_nilai_perkuliahan(sistem)
             elif pilihan == "7":
                 self.logout()
             else:
